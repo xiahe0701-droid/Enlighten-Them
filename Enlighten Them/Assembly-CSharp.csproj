@@ -82,10 +82,12 @@
     <Compile Include="Assets\Scripts\Enemy\EnemyPerception.cs" />
     <Compile Include="Assets\Scripts\Puzzle\WireTileView.cs" />
     <Compile Include="Assets\Scripts\InputControl.cs" />
+    <Compile Include="Assets\IntroSlideShow.cs" />
     <Compile Include="Assets\Scripts\Machines\DoorController.cs" />
     <Compile Include="Assets\Scripts\camera\CameraOcclusionFader.cs" />
     <Compile Include="Assets\Scripts\Machines\ElectricalSwitchFeedback.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerInteractor.cs" />
+    <Compile Include="Assets\SettingMenu.cs" />
     <Compile Include="Assets\Scripts\Player\PlayerMovement.cs" />
     <Compile Include="Assets\Scripts\Enemy\EnemyMotor.cs" />
     <Compile Include="Assets\Scripts\EnemyChaseAvoidance.cs" />
@@ -95,6 +97,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Assets\TextMesh Pro\Shaders\TMPro.cginc" />
+    <None Include="Assets\3DModel\Bricks\CartoonBrickWorld.hlsl" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile Overlay.shader" />
     <None Include="Assets\3DModel\Bricks\CartoonBrickWorld.shader" />
     <None Include="Assets\3DModel\PlaystarkNatureStylizedPack\PlaystarkRocks&amp;CliffsStylizedPack\Shaders\StandardAssetsArray.shader" />
@@ -119,6 +122,7 @@
     <None Include="Assets\HIGHLANDS - Stylized Environment\Shaders\Highlands_Background_Objects.shader" />
     <None Include="Assets\TextMesh Pro\Resources\LineBreaking Following Characters.txt" />
     <None Include="Assets\3DModel\PlaystarkNatureStylizedPack\PlaystarkVegetationStylized\Shaders\StandardDecals.shader" />
+    <None Include="Assets\3DModel\Bricks\CartoonBrickWorldFade.shader" />
     <None Include="Assets\HIGHLANDS - Stylized Environment\Shaders\Highlands_Water.shader" />
     <None Include="Assets\HIGHLANDS - Stylized Environment\Shaders\Highlands_Surface.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile Masking.shader" />

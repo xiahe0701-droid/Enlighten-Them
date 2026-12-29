@@ -4,11 +4,11 @@ using UnityEngine;
 public class CameraFollow : MonoBehaviour
 {
     [Header("Target")]
-    [Tooltip("Íæ¼ÒÏÂÃæµÄ CameraTarget ¿ÕÎïÌå")]
+    [Tooltip("ç©å®¶ä¸‹é¢çš„ CameraTarget ç©ºç‰©ä½“")]
     [SerializeField] private Transform target;
 
     [Header("Position")]
-    [Tooltip("Æô¶¯Ê±×Ô¶¯¼ÇÂ¼Ïà»úºÍÄ¿±êÖ®¼äµÄ¾àÀë")]
+    [Tooltip("å¯åŠ¨æ—¶è‡ªåŠ¨è®°å½•ç›¸æœºå’Œç›®æ ‡ä¹‹é—´çš„è·ç¦»")]
     [SerializeField] private bool captureOffsetOnStart = true;
 
     [SerializeField] private Vector3 offset;
@@ -17,11 +17,26 @@ public class CameraFollow : MonoBehaviour
     [Min(0.01f)]
     [SerializeField] private float smoothTime = 0.15f;
 
-    [Tooltip("ÏŞÖÆÏà»ú×·¸ÏËÙ¶È¡£ÊıÖµÔ½¸ß£¬ÏŞÖÆÔ½²»Ã÷ÏÔ")]
+    [Tooltip("é™åˆ¶ç›¸æœºè¿½èµ¶é€Ÿåº¦ã€‚æ•°å€¼è¶Šé«˜ï¼Œé™åˆ¶è¶Šä¸æ˜æ˜¾")]
     [Min(0f)]
     [SerializeField] private float maxFollowSpeed = 100f;
 
+    [Header("Orbit")]
+    [SerializeField] private bool enableOrbit;
+    [SerializeField, Range(0f, 90f)] private float maxOrbitAngle = 90f;
+    [SerializeField, Min(0f)] private float orbitSensitivity = 4f;
+    [SerializeField] private KeyCode resetViewKey = KeyCode.R;
+    [SerializeField, Min(0.01f)] private float resetSmoothTime = 0.2f;
+
+    private PlayerMovement targetMovement;
+    private Quaternion defaultRotation;
+    private Vector3 followPosition;
     private Vector3 followVelocity;
+    private float orbitAngle;
+    private float resetVelocity;
+    private bool isOrbitDragging;
+    private bool isResettingView;
+    private bool orbitInputWasAvailable;
 
     private void Start()
     {
@@ -40,6 +55,11 @@ public class CameraFollow : MonoBehaviour
         {
             offset = transform.position - target.position;
         }
+
+        targetMovement = target.GetComponentInParent<PlayerMovement>();
+        defaultRotation = transform.rotation;
+        followPosition = transform.position - offset;
+        orbitInputWasAvailable = CanReadOrbitInput();
     }
 
     private void LateUpdate()
@@ -47,15 +67,93 @@ public class CameraFollow : MonoBehaviour
         if (target == null)
             return;
 
-        Vector3 targetPosition = target.position + offset;
+        if (enableOrbit)
+            UpdateOrbit();
 
-        transform.position = Vector3.SmoothDamp(
-            transform.position,
-            targetPosition,
+        followPosition = Vector3.SmoothDamp(
+            followPosition,
+            target.position,
             ref followVelocity,
             smoothTime,
             maxFollowSpeed
         );
+
+        ApplyView();
+    }
+
+    private bool CanReadOrbitInput()
+    {
+        return Application.isFocused &&
+            (targetMovement == null || targetMovement.IsMovementEnabled);
+    }
+
+    private void UpdateOrbit()
+    {
+        bool canReadInput = CanReadOrbitInput();
+        if (!canReadInput || !orbitInputWasAvailable)
+        {
+            isOrbitDragging = false;
+            isResettingView = false;
+            resetVelocity = 0f;
+            orbitInputWasAvailable = canReadInput;
+            return;
+        }
+
+        if (Input.GetKeyDown(resetViewKey))
+        {
+            isOrbitDragging = false;
+            isResettingView = true;
+            resetVelocity = 0f;
+        }
+        else if (Input.GetMouseButtonDown(1))
+        {
+            isOrbitDragging = true;
+            isResettingView = false;
+        }
+
+        if (!Input.GetMouseButton(1))
+            isOrbitDragging = false;
+
+        if (isOrbitDragging)
+        {
+            float mouseDelta = Input.GetAxisRaw("Mouse X");
+            orbitAngle = Mathf.Clamp(
+                orbitAngle + mouseDelta * orbitSensitivity,
+                -maxOrbitAngle,
+                maxOrbitAngle
+            );
+        }
+
+        if (isResettingView)
+        {
+            orbitAngle = Mathf.SmoothDamp(
+                orbitAngle, 0f, ref resetVelocity, resetSmoothTime
+            );
+
+            if (Mathf.Abs(orbitAngle) <= 0.05f)
+            {
+                orbitAngle = 0f;
+                isResettingView = false;
+            }
+        }
+    }
+
+    private void ApplyView()
+    {
+        if (!enableOrbit)
+        {
+            transform.position = followPosition + offset;
+            return;
+        }
+
+        Quaternion orbitRotation = Quaternion.AngleAxis(orbitAngle, Vector3.up);
+        transform.SetPositionAndRotation(
+            followPosition + orbitRotation * offset,
+            orbitRotation * defaultRotation
+        );
+
+        if (targetMovement != null)
+            targetMovement.SetCameraOrientation(transform.right, orbitRotation);
     }
 
     public void SnapToTarget()
@@ -64,6 +162,7 @@ public class CameraFollow : MonoBehaviour
             return;
 
         followVelocity = Vector3.zero;
-        transform.position = target.position + offset;
+        followPosition = target.position;
+        ApplyView();
     }
 }

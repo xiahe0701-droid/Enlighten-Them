@@ -10,12 +10,21 @@ public class PlayerMovement : MonoBehaviour
     [Header("Animation")]
     [SerializeField] private Animator anim;
 
+    [Header("Visual Effects")]
+    [SerializeField] private Transform glowQuad;
+
     private Rigidbody rb;
     private Vector2 movementInput;
+    private Vector3 movementRight = Vector3.right;
+    private Vector3 movementForward = Vector3.forward;
+    private Quaternion initialVisualRotation;
+    private Quaternion initialGlowRotation;
 
     private bool movementEnabled = true;
     private bool back;
     private int faceDir = 1;
+
+    public bool IsMovementEnabled => movementEnabled;
 
     private void Awake()
     {
@@ -23,6 +32,12 @@ public class PlayerMovement : MonoBehaviour
 
         if (anim == null)
             anim = GetComponentInChildren<Animator>();
+
+        if (anim != null)
+            initialVisualRotation = anim.transform.localRotation;
+
+        if (glowQuad != null)
+            initialGlowRotation = glowQuad.localRotation;
     }
 
     private void Update()
@@ -62,11 +77,38 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        rb.velocity = new Vector3(
-            movementInput.x,
-            0f,
-            movementInput.y
-        ) * speed;
+        Vector3 direction = movementRight * movementInput.x +
+            movementForward * movementInput.y;
+        rb.velocity = direction * speed;
+    }
+
+    public void SetCameraOrientation(Vector3 cameraRight, Quaternion orbitRotation)
+    {
+        Vector3 groundRight = Vector3.ProjectOnPlane(cameraRight, Vector3.up);
+        if (groundRight.sqrMagnitude > 0.0001f)
+        {
+            movementRight = groundRight.normalized;
+            movementForward = Vector3.Cross(movementRight, Vector3.up);
+        }
+
+        // Apply the same world-space orbit to each visual's authored rotation.
+        if (anim != null && anim.transform != transform)
+            ApplyVisualOrbit(anim.transform, initialVisualRotation, orbitRotation);
+
+        if (glowQuad != null && glowQuad != transform)
+            ApplyVisualOrbit(glowQuad, initialGlowRotation, orbitRotation);
+    }
+
+    private static void ApplyVisualOrbit(
+        Transform visual,
+        Quaternion initialLocalRotation,
+        Quaternion orbitRotation)
+    {
+        Quaternion parentRotation = visual.parent != null
+            ? visual.parent.rotation
+            : Quaternion.identity;
+        visual.localRotation = Quaternion.Inverse(parentRotation) *
+            orbitRotation * parentRotation * initialLocalRotation;
     }
 
     private void UpdateAnimation()
